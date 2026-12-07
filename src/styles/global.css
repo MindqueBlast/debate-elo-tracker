@@ -2435,6 +2435,22 @@ a.pill:hover {
     font-size: 13px;
 }
 
+/* an added entry's two names, each pickable so a team can be split */
+.entry-names {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--space-1);
+}
+
+.entry-names .inline-select {
+    color: var(--text);
+    font-size: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    field-sizing: content;
+}
+
 /* ---- Matches: the results sheet ---- */
 .matches-grid {
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);

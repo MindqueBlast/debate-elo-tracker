@@ -109,6 +109,7 @@ export function PairingPicker({
                     }}
                 >
                     <option value="">Select a team…</option>
+                    <option value={CUSTOM}>Split team…</option>
                     {sortedTeams.map((t) => {
                         const used =
                             blocked.has(t.member1_id) || blocked.has(t.member2_id);
@@ -119,7 +120,6 @@ export function PairingPicker({
                             </option>
                         );
                     })}
-                    <option value={CUSTOM}>Custom pairing…</option>
                 </select>
             </div>
             {value.mode === 'custom' && (

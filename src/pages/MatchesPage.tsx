@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -16,6 +16,7 @@ import {
     TOURNAMENT_TYPES,
     typeName,
     type Division,
+    type Pairing,
     type Tournament,
     type TournamentParams,
 } from '../domain';
@@ -187,6 +188,8 @@ export function MatchesPage() {
     }, [data, entries, n, b, k, maxGain, maxRounds, roundsByDivision, tDate, draftId]);
 
     const usedInEntries = entries.flatMap((e) => e.members.filter(Boolean) as string[]);
+    // for swapping someone in an entry that's already added (splitting a team)
+    const roster = useMemo(() => [...active].sort((x, y) => x.name.localeCompare(y.name)), [active]);
 
     const filteredRounds = useMemo(() => {
         return [...practiceRounds]
@@ -631,10 +634,48 @@ export function MatchesPage() {
                                             setEntries((prev) =>
                                                 prev.map((x) => (x.key === entry.key ? { ...x, ...patch } : x))
                                             );
+                                        const takenElsewhere = new Set(
+                                            entries
+                                                .filter((x) => x.key !== entry.key)
+                                                .flatMap((x) => x.members.filter(Boolean) as string[])
+                                        );
                                         return (
                                             <div key={entry.key} className="participant-row">
                                                 <div style={{ flex: 1, minWidth: 140 }}>
-                                                    <strong>{pairingLabel(entry.members, byId)}</strong>
+                                                    <div className="entry-names">
+                                                        {([0, 1] as const).map((slot) => {
+                                                            const current = entry.members[slot] ?? '';
+                                                            const other = entry.members[1 - slot];
+                                                            const choices = roster.some((p) => p.id === current)
+                                                                ? roster
+                                                                : [...roster, ...(byId.get(current) ? [byId.get(current)!] : [])];
+                                                            return (
+                                                                <Fragment key={slot}>
+                                                                    {slot === 1 && <span aria-hidden="true">+</span>}
+                                                                    <select
+                                                                        aria-label={slot === 0 ? 'Person' : 'Partner'}
+                                                                        className="inline-select"
+                                                                        value={current}
+                                                                        onChange={(e) => {
+                                                                            const members = [...entry.members] as Pairing;
+                                                                            members[slot] = e.target.value;
+                                                                            set({ members });
+                                                                        }}
+                                                                    >
+                                                                        {choices.map((p) => (
+                                                                            <option
+                                                                                key={p.id}
+                                                                                value={p.id}
+                                                                                disabled={p.id === other || takenElsewhere.has(p.id)}
+                                                                            >
+                                                                                {p.name}
+                                                                            </option>
+                                                                        ))}
+                                                                    </select>
+                                                                </Fragment>
+                                                            );
+                                                        })}
+                                                    </div>
                                                     <div className="note inline-meta">
                                                         <select
                                                             aria-label="Division"
